@@ -1,0 +1,104 @@
+Este projeto trata-se de um ERP para gestão de uma empresa pequena de fabricação e venda de condimentos que tem como nicho principal a venda para órgãos governamentais brasileiros através de licitações.
+
+O cronograma foi desenhado para evitar o "efeito *Big Bang*" (tentar lançar tudo de uma vez), priorizando módulos que geram receita (Licitações) e protegem o caixa (Estoque e Financeiro). A arquitetura de **Monólito Modular** permite que cada fase seja entregue e utilizada em produção, substituindo gradualmente as planilhas.
+
+---
+
+### Cronograma de Implementação Estratégica (MVP em 6 Meses)
+
+A estratégia divide o desenvolvimento em quatro fases sobrepostas, totalizando aproximadamente 24 semanas para uma versão produtiva robusta.
+
+#### Fase 1: Fundação e Controle de Estoque (Semanas 1-6)
+
+**Objetivo:** Eliminar as planilhas de controle físico e estabelecer a "verdade única" dos dados de produtos e custos.
+
+* **Prioridade:** Alta (Sem controle de estoque, a precificação de licitações é um "chute").
+* **Entregáveis:**
+* **Core, Infra & Auth:** Setup do projeto Django, configuração do PostgreSQL e autenticação básica.
+* **Supply Chain (Básico):** Cadastro de Produtos (`ItemModel`), Unidades de Medida e Marcas.
+* **Importação de Legado:** Scripts para migrar dados das planilhas Excel atuais para o banco de dados.
+* **Movimentação Simples:** Telas de Entrada (Compras) e Saída (Ajustes) via interface admin ou simples formulários HTMX.
+
+
+* **Impacto:** Visibilidade imediata do inventário real e custo médio.
+
+#### Fase 2: Inteligência e Gestão de Licitações (Semanas 5-12)
+
+**Objetivo:** Centralizar a operação de vendas (B2G) e capturar oportunidades automaticamente.
+
+* **Prioridade:** Crítica (Geração de Receita).
+* **Entregáveis:**
+* **Intelligence:** Integração com a API do PNCP para monitorar editais.
+* **Bidding (Pré-Venda):** Pipeline de oportunidades (Funil de Vendas). Cadastro de propostas e custos estimados.
+* **Cálculo de Margem:** Ferramenta que cruza o custo do produto (Fase 1) com os impostos e frete para sugerir o "Preço Mínimo" do lance.
+
+
+* **Impacto:** Redução do tempo de leitura de editais e eliminação de propostas com prejuízo. Substituição do uso superficial do Conlicitação por dados internos estruturados.
+
+#### Fase 3: Gestão de Contratos e Empenhos (Semanas 11-18)
+
+**Objetivo:** Garantir o recebimento e controlar o saldo de Atas de Registro de Preços (ARP).
+
+* **Prioridade:** Alta (Proteção de Receita e Compliance).
+* **Entregáveis:**
+* **Contracts:** Módulo para cadastrar Atas ganhas e controlar o saldo (quantidade vendida x disponível).
+* **Gestão de Empenhos:** Cadastro de Notas de Empenho recebidas.
+* **Trava de Segurança:** Bloqueio de pedidos de venda no estoque se não houver empenho válido cadastrado.
+
+
+* **Impacto:** Fim do risco de entregar mercadoria sem garantia de pagamento (empenho). Visibilidade de "Saldo de Ata" para vender caronas.
+
+#### Fase 4: Financeiro e Rastreabilidade (Semanas 17-24)
+
+**Objetivo:** Fechar o ciclo financeiro e garantir conformidade fiscal/sanitária.
+
+* **Prioridade:** Média/Alta (Operacional).
+* **Entregáveis:**
+* **Financial:** Contas a Receber vinculado aos Empenhos e Liquidações.
+* **Manufacturing (Básico):** Registro de Ordens de Produção simples para dar baixa em matéria-prima e entrada em produto acabado (Rastreabilidade de Lote).
+* **Dashboards:** Relatórios de lucratividade por licitação e por órgão público.
+
+
+* **Impacto:** Controle de fluxo de caixa real e conformidade com normas da ANVISA (rastreabilidade).
+
+---
+
+### Resumo do Cronograma Visual
+
+| Mês | Foco Principal | Entregável Chave | Valor para o Negócio |
+| --- | --- | --- | --- |
+| **Mês 1** | **Fundação & Estoque** | Catálogo de Produtos e Custo Médio confiável. | Fim da cegueira de estoque; base para preços. |
+| **Mês 2** | **Captura de Editais** | Robô de leitura do PNCP e Funil de Licitações. | Mais oportunidades identificadas com menos esforço. |
+| **Mês 3** | **Precificação & Lances** | Calculadora de Margem e Histórico de Disputas. | Lances seguros; fim do "pagar para trabalhar". |
+| **Mês 4** | **Contratos & Empenhos** | Controle de Saldo de Atas e Cadastro de Empenhos. | Gestão eficiente da carteira de contratos (Ativos). |
+| **Mês 5** | **Produção & Rastreio** | Ordem de Produção e Controle de Lotes. | Conformidade sanitária e controle de perdas fabris. |
+| **Mês 6** | **Integração Financeira** | Conciliação de Liquidações e Fluxo de Caixa. | Visibilidade real do lucro líquido da operação. |
+
+### Stack Tecnológica Recomendada
+
+Esta stack favorece a velocidade de desenvolvimento e a manutenibilidade por uma equipe pequena.
+
+* **Backend:** **Python 3.12+** com **Django 5.0** e **DRF**
+* *Por que?* O Django Admin acelera a criação de telas de cadastro (backoffice) em 80%. O framework já possui tudo o que um ERP precisa (Auth, ORM, Segurança).
+
+
+* **Frontend:** **HTMX** + **Django Templates** + **Tailwind CSS**.
+* *Por que?* Evita a complexidade de criar uma API Rest separada e um frontend React complexo (SPA). Permite criar interfaces dinâmicas e rápidas escrevendo apenas Python e HTML. É a escolha mais produtiva para equipes pequenas.
+
+
+* **Banco de Dados:** **PostgreSQL 16**.
+* *Por que?* Robusto, suporta busca textual (Full Text Search) para editais e dados JSON para flexibilidade.
+
+
+* **Infraestrutura:** **Docker** + **Coolify** (em VPS Linux).
+* *Por que?* O Coolify é um "Heroku self-hosted". Facilita o deploy automatizado sem o custo de nuvens gerenciadas (AWS/Google).
+
+
+* **Automação/Filas:** **Celery** + **Redis**.
+* *Por que?* Essencial para tarefas demoradas como ler milhares de editais do PNCP ou enviar e-mails, sem travar o sistema.
+
+
+
+**Próximos Passos Imediatos:**
+
+- Analise o projeto atual, entenda o que está faltando para concluirmos a primeira fase e apresente os resultados para discutirmos os próximos passos.

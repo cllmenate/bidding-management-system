@@ -1,0 +1,41 @@
+# Ignore the virtual environment
+.venv/
+env/
+venv/
+
+# Ignore python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Ignore local database
+*.sqlite3
+
+# Ignore Git directory
+.git/
+.gitignore
+
+# Ignore node_modules
+node_modules/
+theme/static_src/node_modules/
+
+# Ignore staticfiles/media files (generated during runtime/build time)
+staticfiles/
+mediafiles/
+site/
+
+# Ignore env files
+.env
+.env.prod
+
+# Ignore idea and vscode config
+.idea/
+.vscode/
+
+# Ignore log files
+*.log
+
+# Ignore celery files
+celerybeat-schedule
+*.pid

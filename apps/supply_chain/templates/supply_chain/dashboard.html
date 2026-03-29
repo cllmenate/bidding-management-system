@@ -1,0 +1,131 @@
+{% extends 'supply_chain/base.html' %}
+
+{% block module_title %}Dashboard Geral{% endblock %}
+
+{% block supply_content %}
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+    <!-- Card: Itens Cadastrados -->
+    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 relative overflow-hidden group hover:shadow-md transition-shadow">
+        <div class="absolute right-0 top-0 w-24 h-24 bg-indigo-50 rounded-bl-[100px] -z-0 transition-transform group-hover:scale-110"></div>
+        <div class="relative z-10">
+            <p class="text-[11px] font-bold text-slate-500 uppercase tracking-widest mb-1">Itens Cadastrados</p>
+            <h3 class="text-3xl font-extrabold text-slate-800 tracking-tight">{{ items_count|default:"0" }}</h3>
+            {% if items_last_week > 0 %}
+            <p class="text-xs text-emerald-600 font-medium mt-2 flex items-center gap-1">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M12 7a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0V8.414l-4.293 4.293a1 1 0 01-1.414 0L8 10.414l-4.293 4.293a1 1 0 01-1.414-1.414l5-5a1 1 0 011.414 0L11 10.586 14.586 7H12z" clip-rule="evenodd"/></svg>
+                +{{ items_last_week }} na última semana
+            </p>
+            {% else %}
+            <p class="text-xs text-slate-400 font-medium mt-2">Nenhum novo item esta semana</p>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Card: Parceiros Ativos -->
+    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 relative overflow-hidden group hover:shadow-md transition-shadow">
+        <div class="absolute right-0 top-0 w-24 h-24 bg-sky-50 rounded-bl-[100px] -z-0 transition-transform group-hover:scale-110"></div>
+        <div class="relative z-10">
+            <p class="text-[11px] font-bold text-slate-500 uppercase tracking-widest mb-1">Parceiros Ativos</p>
+            <h3 class="text-3xl font-extrabold text-slate-800 tracking-tight">{{ partners_count|default:"0" }}</h3>
+            {% if partners_last_week > 0 %}
+            <p class="text-xs text-emerald-600 font-medium mt-2 flex items-center gap-1">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M12 7a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0V8.414l-4.293 4.293a1 1 0 01-1.414 0L8 10.414l-4.293 4.293a1 1 0 01-1.414-1.414l5-5a1 1 0 011.414 0L11 10.586 14.586 7H12z" clip-rule="evenodd"/></svg>
+                +{{ partners_last_week }} novos parceiros
+            </p>
+            {% else %}
+            <p class="text-xs text-slate-400 font-medium mt-2">Nenhum novo parceiro esta semana</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Card: Entradas -->
+    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 relative overflow-hidden group hover:shadow-md transition-shadow">
+        <div class="absolute right-0 top-0 w-24 h-24 bg-emerald-50 rounded-bl-[100px] -z-0 transition-transform group-hover:scale-110"></div>
+        <div class="relative z-10">
+            <p class="text-[11px] font-bold text-slate-500 uppercase tracking-widest mb-1">Entradas Registradas</p>
+            <h3 class="text-3xl font-extrabold text-slate-800 tracking-tight">{{ inbound_count|default:"0" }}</h3>
+            {% if inbound_count > 0 %}
+            <p class="text-xs text-amber-600 font-medium mt-2 flex items-center gap-1">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd"/></svg>
+                {{ inbound_count }} entrada{{ inbound_count|pluralize:"s" }} no total
+            </p>
+            {% else %}
+            <p class="text-xs text-slate-400 font-medium mt-2">Nenhuma entrada registrada</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Card: Baixo Estoque -->
+    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 relative overflow-hidden group hover:shadow-md transition-shadow">
+        <div class="absolute right-0 top-0 w-24 h-24 bg-rose-50 rounded-bl-[100px] -z-0 transition-transform group-hover:scale-110"></div>
+        <div class="relative z-10">
+            <p class="text-[11px] font-bold text-slate-500 uppercase tracking-widest mb-1">Itens c/ Baixo Estoque</p>
+            <h3 class="text-3xl font-extrabold text-slate-800 tracking-tight">{{ low_stock_count|default:"0" }}</h3>
+            <p class="text-xs {% if low_stock_count > 0 %}text-rose-600{% else %}text-slate-400{% endif %} font-medium mt-2 flex items-center gap-1">
+                {% if low_stock_count > 0 %}
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+                Ação requerida
+                {% else %}
+                Estoque dentro do esperado
+                {% endif %}
+            </p>
+        </div>
+    </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <!-- Gráfico placeholder -->
+    <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-100 p-6 flex flex-col">
+        <div class="flex justify-between items-center mb-6">
+            <h3 class="text-lg font-semibold text-slate-800">Fluxo de Entradas e Saídas</h3>
+            <span class="bg-amber-50 text-amber-700 text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full border border-amber-200">Em desenvolvimento</span>
+        </div>
+        
+        <div class="flex-1 min-h-[300px] flex items-center justify-center border-2 border-dashed border-slate-100 rounded-xl bg-slate-50/50">
+            <p class="text-slate-400 text-sm flex flex-col items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-indigo-300" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/></svg>
+                Gráfico de movimentação disponível em breve
+            </p>
+        </div>
+    </div>
+
+    <!-- Atividades Recentes -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+        <h3 class="text-lg font-semibold text-slate-800 mb-6">Atividades Recentes</h3>
+        
+        <div class="space-y-5">
+            {% for order in recent_inbound %}
+            <div class="flex gap-4">
+                <div class="w-10 h-10 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>
+                </div>
+                <div>
+                    <p class="text-sm font-semibold text-slate-800">Entrada {{ order.order_number }}</p>
+                    <p class="text-xs text-slate-500 mt-0.5">{{ order.get_order_type_display }} — {{ order.partner.name }}</p>
+                    <span class="text-[10px] font-medium text-slate-400 block mt-1">{{ order.received_date|date:"d/m/Y H:i" }}</span>
+                </div>
+            </div>
+            {% empty %}
+            <!-- Últimos itens como fallback -->
+            {% for item in recent_items %}
+            <div class="flex gap-4">
+                <div class="w-10 h-10 rounded-full bg-sky-100 text-sky-600 flex items-center justify-center shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </div>
+                <div>
+                    <p class="text-sm font-semibold text-slate-800">Novo Item Cadastrado</p>
+                    <p class="text-xs text-slate-500 mt-0.5">SKU: {{ item.sku }} ({{ item.name }})</p>
+                    <span class="text-[10px] font-medium text-slate-400 block mt-1">{{ item.created_at|date:"d/m/Y H:i" }}</span>
+                </div>
+            </div>
+            {% empty %}
+                <p class="text-sm text-slate-500">Sem atividades recentes.</p>
+            {% endfor %}
+            {% endfor %}
+        </div>
+        <a href="{% url 'supply_chain:order_list' %}" class="w-full mt-6 py-2.5 rounded-lg border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors block text-center">
+            Ver Todas as Movimentações
+        </a>
+    </div>
+</div>
+{% endblock %}

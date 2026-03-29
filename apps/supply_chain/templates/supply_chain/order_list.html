@@ -1,0 +1,192 @@
+{% extends 'supply_chain/base.html' %}
+
+{% block module_title %}Movimentações{% endblock %}
+
+{% block supply_content %}
+<!-- Tabs -->
+<div class="flex items-center gap-1 bg-white rounded-xl p-1 border border-slate-200 shadow-sm mb-6 w-fit">
+    <a href="?tab=inbound" class="px-5 py-2 rounded-lg text-sm font-bold transition-all {% if tab == 'inbound' %}bg-indigo-600 text-white shadow-sm{% else %}text-slate-500 hover:text-slate-800 hover:bg-slate-50{% endif %}">
+        <span class="flex items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"/></svg>
+            Entradas ({{ inbound_count }})
+        </span>
+    </a>
+    <a href="?tab=outbound" class="px-5 py-2 rounded-lg text-sm font-bold transition-all {% if tab == 'outbound' %}bg-indigo-600 text-white shadow-sm{% else %}text-slate-500 hover:text-slate-800 hover:bg-slate-50{% endif %}">
+        <span class="flex items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"/></svg>
+            Saídas ({{ outbound_count }})
+        </span>
+    </a>
+</div>
+
+{% if tab == 'inbound' %}
+<!-- ==================== ENTRADAS ==================== -->
+<div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden font-sans">
+    <div class="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+        <div class="flex items-center gap-3">
+            <div class="p-2 bg-emerald-100 text-emerald-600 rounded-lg">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"/></svg>
+            </div>
+            <div>
+                <h3 class="font-bold text-slate-800">Entradas de Estoque</h3>
+                <p class="text-xs text-slate-500">Frete total: R$ {{ inbound_total_freight|floatformat:2 }}</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="overflow-x-auto min-h-[300px]">
+        <table class="w-full text-left border-collapse whitespace-nowrap">
+            <thead>
+                <tr class="bg-slate-100/50 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase tracking-widest">
+                    <th class="py-4 px-6">Nº Ordem</th>
+                    <th class="py-4 px-6">Tipo</th>
+                    <th class="py-4 px-6 hidden sm:table-cell">Parceiro</th>
+                    <th class="py-4 px-6 hidden md:table-cell">Nota Fiscal</th>
+                    <th class="py-4 px-6 hidden lg:table-cell">Transportadora</th>
+                    <th class="py-4 px-6 hidden lg:table-cell">Frete</th>
+                    <th class="py-4 px-6">Data</th>
+                    <th class="py-4 px-6 text-center">Itens</th>
+                </tr>
+            </thead>
+            <tbody class="text-sm divide-y divide-slate-100">
+                {% for order in inbound_orders %}
+                <tr class="hover:bg-slate-50/80 transition-colors group">
+                    <td class="py-4 px-6">
+                        <span class="font-bold text-slate-800">{{ order.order_number }}</span>
+                    </td>
+                    <td class="py-4 px-6">
+                        {% if order.order_type == 'PURCHASE' %}
+                            <span class="inline-flex items-center px-2 py-1 rounded-md bg-emerald-100 text-emerald-700 text-xs font-bold">Compra</span>
+                        {% elif order.order_type == 'TRANSFER' %}
+                            <span class="inline-flex items-center px-2 py-1 rounded-md bg-sky-100 text-sky-700 text-xs font-bold">Transferência</span>
+                        {% else %}
+                            <span class="inline-flex items-center px-2 py-1 rounded-md bg-amber-100 text-amber-700 text-xs font-bold">Ajuste</span>
+                        {% endif %}
+                    </td>
+                    <td class="py-4 px-6 hidden sm:table-cell text-slate-600 font-medium">
+                        {{ order.partner.name|truncatechars:30 }}
+                    </td>
+                    <td class="py-4 px-6 hidden md:table-cell text-slate-500 font-mono text-xs">
+                        {{ order.invoice_number|default:"-" }}
+                    </td>
+                    <td class="py-4 px-6 hidden lg:table-cell text-slate-600">
+                        {{ order.carrier.name|default:"-" }}
+                    </td>
+                    <td class="py-4 px-6 hidden lg:table-cell text-slate-700 font-semibold">
+                        R$ {{ order.freight_value|floatformat:2 }}
+                    </td>
+                    <td class="py-4 px-6 text-slate-500 text-xs">
+                        {{ order.received_date|date:"d/m/Y" }}
+                    </td>
+                    <td class="py-4 px-6 text-center">
+                        <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700 text-xs font-bold">
+                            {{ order.items.count }}
+                        </span>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8" class="py-12 text-center text-slate-500">
+                        <div class="flex flex-col items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 text-slate-300 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"/></svg>
+                            <p class="font-medium">Nenhuma entrada registrada.</p>
+                            <span class="text-xs text-slate-400 mt-1">Registre entradas pelo painel administrativo.</span>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="p-4 border-t border-slate-100 bg-slate-50/50">
+        <p class="text-xs font-medium text-slate-500">{{ inbound_count }} entrada{{ inbound_count|pluralize:"s" }} listada{{ inbound_count|pluralize:"s" }}.</p>
+    </div>
+</div>
+
+{% else %}
+<!-- ==================== SAÍDAS ==================== -->
+<div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden font-sans">
+    <div class="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+        <div class="flex items-center gap-3">
+            <div class="p-2 bg-rose-100 text-rose-600 rounded-lg">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"/></svg>
+            </div>
+            <div>
+                <h3 class="font-bold text-slate-800">Saídas de Estoque</h3>
+                <p class="text-xs text-slate-500">Frete total: R$ {{ outbound_total_freight|floatformat:2 }}</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="overflow-x-auto min-h-[300px]">
+        <table class="w-full text-left border-collapse whitespace-nowrap">
+            <thead>
+                <tr class="bg-slate-100/50 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase tracking-widest">
+                    <th class="py-4 px-6">Nº Ordem</th>
+                    <th class="py-4 px-6">Tipo</th>
+                    <th class="py-4 px-6 hidden sm:table-cell">Parceiro</th>
+                    <th class="py-4 px-6 hidden md:table-cell">Nota Fiscal</th>
+                    <th class="py-4 px-6 hidden lg:table-cell">Transportadora</th>
+                    <th class="py-4 px-6 hidden lg:table-cell">Frete</th>
+                    <th class="py-4 px-6">Data</th>
+                    <th class="py-4 px-6 text-center">Itens</th>
+                </tr>
+            </thead>
+            <tbody class="text-sm divide-y divide-slate-100">
+                {% for order in outbound_orders %}
+                <tr class="hover:bg-slate-50/80 transition-colors group">
+                    <td class="py-4 px-6">
+                        <span class="font-bold text-slate-800">{{ order.order_number }}</span>
+                    </td>
+                    <td class="py-4 px-6">
+                        {% if order.order_type == 'SALE' %}
+                            <span class="inline-flex items-center px-2 py-1 rounded-md bg-rose-100 text-rose-700 text-xs font-bold">Venda</span>
+                        {% elif order.order_type == 'TRANSFER' %}
+                            <span class="inline-flex items-center px-2 py-1 rounded-md bg-sky-100 text-sky-700 text-xs font-bold">Transferência</span>
+                        {% else %}
+                            <span class="inline-flex items-center px-2 py-1 rounded-md bg-amber-100 text-amber-700 text-xs font-bold">Ajuste</span>
+                        {% endif %}
+                    </td>
+                    <td class="py-4 px-6 hidden sm:table-cell text-slate-600 font-medium">
+                        {{ order.partner.name|truncatechars:30 }}
+                    </td>
+                    <td class="py-4 px-6 hidden md:table-cell text-slate-500 font-mono text-xs">
+                        {{ order.invoice_number|default:"-" }}
+                    </td>
+                    <td class="py-4 px-6 hidden lg:table-cell text-slate-600">
+                        {{ order.carrier.name|default:"-" }}
+                    </td>
+                    <td class="py-4 px-6 hidden lg:table-cell text-slate-700 font-semibold">
+                        R$ {{ order.freight_value|floatformat:2 }}
+                    </td>
+                    <td class="py-4 px-6 text-slate-500 text-xs">
+                        {{ order.shipped_date|date:"d/m/Y" }}
+                    </td>
+                    <td class="py-4 px-6 text-center">
+                        <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700 text-xs font-bold">
+                            {{ order.items.count }}
+                        </span>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8" class="py-12 text-center text-slate-500">
+                        <div class="flex flex-col items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 text-slate-300 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"/></svg>
+                            <p class="font-medium">Nenhuma saída registrada.</p>
+                            <span class="text-xs text-slate-400 mt-1">Registre saídas pelo painel administrativo.</span>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="p-4 border-t border-slate-100 bg-slate-50/50">
+        <p class="text-xs font-medium text-slate-500">{{ outbound_count }} saída{{ outbound_count|pluralize:"s" }} listada{{ outbound_count|pluralize:"s" }}.</p>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

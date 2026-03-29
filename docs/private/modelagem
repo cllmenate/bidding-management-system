@@ -1,0 +1,386 @@
+# 📊 Análise Completa do Projeto — Modelagem de Dados
+
+## Visão Geral da Arquitetura
+
+O projeto é um **ERP multi-tenant** construído com Django 5.2, voltado para uma **indústria de condimentos** que participa de licitações públicas (B2G). Ele segue uma arquitetura de **monólito modular** organizada em 3 apps Django:
+
+| App | Responsabilidade |
+|-----|------------------|
+| `infrastructure` | Multi-tenancy, auditoria e base de todos os models |
+| `supply_chain` | Gestão de estoque, movimentações, parceiros e logística |
+| `authentication` | Login unificado (JWT para API + sessão para admin/web) |
+
+> [!TIP]
+> O projeto usa **django-unfold** como tema do admin, **Tailwind CSS** para templates, e **DRF + SimpleJWT** para autenticação API.
+
+---
+
+## Diagrama de Entidade-Relacionamento (ER)
+
+```mermaid
+erDiagram
+    Tenant ||--o{ TenantAwareModel : "possui"
+    
+    TenantAwareModel {
+        UUID id PK
+        UUID tenant FK
+        text description
+        datetime created_at
+        datetime updated_at
+        bool is_active
+    }
+
+    Tenant {
+        UUID id PK
+        string name
+        string cnpj_cpf
+        bool is_active
+        date certificate_expiration
+    }
+
+    AuditLog {
+        bigint id PK
+        UUID tenant FK
+        int user FK
+        string action
+        string model_name
+        string object_id
+        string object_repr
+        json changes
+        datetime timestamp
+    }
+
+    Partner {
+        string name
+        string cnpj_cpf
+        string partner_type
+        int credit_score
+    }
+
+    Partner ||--o{ Address : "tem"
+    Partner ||--o{ Contact : "tem"
+    
+    Address {
+        string street
+        string number
+        string complement
+        string neighborhood
+        string city
+        string state
+        string zip_code
+        bool is_main
+    }
+
+    Contact {
+        string name
+        string email
+        string phone
+        string role
+        bool is_main
+    }
+
+    Carrier {
+        string name
+        string cnpj
+        string phone
+    }
+
+    Route {
+        string name
+        string origin
+        string destination
+        int estimated_days
+        decimal distance_km
+    }
+
+    UnitOfMeasure {
+        string name
+        string symbol
+    }
+
+    ItemModelBrand {
+        string name
+    }
+
+    ItemModelCategory {
+        string name
+    }
+
+    ItemModelBrand ||--o{ ItemModel : "marca"
+    ItemModelCategory ||--o{ ItemModel : "categoria"
+
+    ItemModel {
+        string name
+        decimal reference_price
+    }
+
+    ItemModel ||--o{ Item : "modelo"
+    UnitOfMeasure ||--o{ Item : "unidade"
+
+    Item {
+        string sku
+        string name
+        string item_type
+        decimal quantity
+        decimal cost_price
+        decimal sale_price
+        string serial_number
+        string batch_number
+        string ncm
+        decimal density
+        decimal min_stock_level
+    }
+
+    Item ||--o{ ItemVolume : "volumes"
+    Packaging ||--o{ ItemVolume : "embalagem"
+
+    Packaging {
+        string name
+        decimal length
+        decimal width
+        decimal height
+    }
+
+    ItemVolume {
+        decimal quantity
+        decimal gross_weight
+        decimal net_weight
+    }
+
+    Item ||--o{ ItemFile : "arquivos"
+
+    ItemFile {
+        string name
+        file file
+    }
+
+    Partner ||--o{ InboundOrder : "fornece"
+    Carrier ||--o{ InboundOrder : "transporta"
+    Route ||--o{ InboundOrder : "rota"
+
+    InboundOrder {
+        string order_number
+        string order_type
+        datetime received_date
+        string invoice_number
+        decimal freight_value
+    }
+
+    InboundOrder ||--o{ InboundOrderItem : "itens"
+    Item ||--o{ InboundOrderItem : "referência"
+
+    InboundOrderItem {
+        decimal quantity
+        decimal cost_price
+        string batch_number
+        date expiry_date
+    }
+
+    Partner ||--o{ OutboundOrder : "recebe"
+    Carrier ||--o{ OutboundOrder : "transporta"
+    Route ||--o{ OutboundOrder : "rota"
+
+    OutboundOrder {
+        string order_number
+        string order_type
+        datetime shipped_date
+        string invoice_number
+        decimal freight_value
+    }
+
+    OutboundOrder ||--o{ OutboundOrderItem : "itens"
+    Item ||--o{ OutboundOrderItem : "referência"
+
+    OutboundOrderItem {
+        decimal quantity
+        decimal sale_price
+        string batch_number
+        date expiry_date
+    }
+```
+
+---
+
+## Camada de Infraestrutura — A Base de Tudo
+
+### `Tenant` — Isolamento de Dados
+
+Cada empresa/organização é um **Tenant**. Isso significa que os dados de uma empresa nunca se misturam com os de outra.
+
+**Na prática:** Quando um condomínio de condimentos e uma distribuidora usam o mesmo sistema, cada um vê apenas seus próprios dados.
+
+```mermaid
+flowchart LR
+    REQ["Requisição HTTP"] --> MW["TenantMiddleware"]
+    MW -->|"Header X-Tenant-ID"| TL["Thread-Local"]
+    TL --> SAVE["Model.save()"]
+    SAVE -->|"Injeta tenant_id automaticamente"| DB["Banco de Dados"]
+```
+
+### `TenantAwareModel` — O DNA de Todos os Models
+
+Definido em [models.py](file:///c:/Users/Nattam/Documents/Projetos/bidding-management-system/apps/infrastructure/models.py#L74-L114), é o **model abstrato** que todos os outros herdam. Ele garante:
+
+| Campo | Função |
+|-------|--------|
+| `id` (UUID) | Chave primária global, não sequencial |
+| `tenant` | FK para `Tenant` — isolamento de dados |
+| `description` | Campo de texto livre |
+| `created_at` | Timestamp de criação (automático) |
+| `updated_at` | Timestamp de atualização (automático) |
+| `is_active` | Soft-delete — nunca apaga, apenas desativa |
+
+> [!IMPORTANT]
+> O `save()` é sobrescrito: se o `tenant_id` não estiver definido, ele injeta automaticamente o tenant da thread atual — eliminando erros humanos.
+
+---
+
+## Camada de Supply Chain — O Coração do Negócio
+
+### 1. Cadastros Fundamentais
+
+#### `Partner` — Fornecedores e Clientes Unificados
+
+Em vez de ter tabelas separadas para Fornecedores e Clientes, o sistema usa uma **entidade unificada** com um campo `partner_type`:
+
+| Tipo | Uso |
+|------|-----|
+| `SUPPLIER` | Quem vende insumos para a fábrica |
+| `CUSTOMER` | Órgãos públicos que compram via licitação |
+| `BOTH` | Parceiro em consórcio (fornece e compra) |
+
+O campo `credit_score` (0–100) é específico para B2G: mede o **histórico de pagamento** de órgãos públicos. Órgão que atrasa empenho perde score.
+
+**Hierarquia:** `Partner` → *N* `Address` + *N* `Contact` (cada um com flag `is_main`)
+
+---
+
+#### `Item` — O Produto Físico
+
+A modelagem de produto segue uma hierarquia de 3 níveis:
+
+```mermaid
+flowchart TD
+    BRAND["ItemModelBrand<br/>(Marca)"]
+    CAT["ItemModelCategory<br/>(Categoria)"]
+    MODEL["ItemModel<br/>(Modelo / DNA)"]
+    ITEM["Item<br/>(Produto Físico / SKU)"]
+    VOL["ItemVolume<br/>(Volumes Logísticos)"]
+    PACK["Packaging<br/>(Embalagem)"]
+
+    BRAND --> MODEL
+    CAT --> MODEL
+    MODEL --> ITEM
+    ITEM --> VOL
+    PACK --> VOL
+
+    style BRAND fill:#fef3c7
+    style CAT fill:#fef3c7
+    style MODEL fill:#dbeafe
+    style ITEM fill:#d1fae5
+    style VOL fill:#ede9fe
+    style PACK fill:#ede9fe
+```
+
+| Camada | Exemplo Prático |
+|--------|-----------------|
+| **Marca** (`ItemModelBrand`) | "Palmeiron", "Ketchup Master" |
+| **Categoria** (`ItemModelCategory`) | "Molhos", "Temperos Secos" |
+| **Modelo** (`ItemModel`) | "Molho de Tomate Palmeiron" — preço de referência R$ 3,50 |
+| **Item** (`Item`) | SKU `MOL-TOM-500ML` — Molho de Tomate 500ml, lote 2025A, NCM 21032090 |
+| **Volume** (`ItemVolume`) | 12x "Caixa Padrão P" — peso bruto 6.5kg, líquido 6.0kg |
+| **Embalagem** (`Packaging`) | "Caixa Padrão P" — 30cm x 20cm x 15cm |
+
+**Campos críticos no `Item`:**
+- `density` — converte compras em Litros para estoque em Kg (fundamental para condimentos líquidos)
+- `ncm` — obrigatório para emissão de NF-e
+- `min_stock_level` — dispara alerta visual no sidebar do admin quando o estoque está baixo
+- `item_type` — classifica como Ativo, Consumo, Insumo ou Produto Final
+
+---
+
+### 2. O Ciclo de Movimentação de Estoque
+
+A movimentação segue o padrão **Order → OrderItem** (cabeçalho + itens), espelhado para entrada e saída:
+
+```mermaid
+flowchart LR
+    subgraph ENTRADA["🟢 InboundOrder (Entrada)"]
+        IO["Cabeçalho<br/>NF, fornecedor, frete"]
+        IOI["InboundOrderItem<br/>Item, qtd, custo, lote, validade"]
+        IO --> IOI
+    end
+
+    subgraph SAIDA["🔴 OutboundOrder (Saída)"]
+        OO["Cabeçalho<br/>NF, cliente, frete"]
+        OOI["OutboundOrderItem<br/>Item, qtd, preço venda, lote, validade"]
+        OO --> OOI
+    end
+
+    IOI -->|"Signal: +quantity"| ESTOQUE["📦 Item.quantity"]
+    OOI -->|"Signal: -quantity"| ESTOQUE
+
+    style ENTRADA fill:#d1fae5
+    style SAIDA fill:#fee2e2
+```
+
+#### Fluxo Prático — Entrada de Mercadoria:
+
+1. Chegou um **caminhão da transportadora** com molho de tomate
+2. O operador cria um `InboundOrder` com tipo `PURCHASE`, associa o `Partner` (fornecedor), a `Carrier`, a `Route`, e o valor do frete
+3. Dentro da ordem, adiciona `InboundOrderItem`: item = "Molho 500ml", quantidade = 200, custo = R$ 2,80, lote = "2025B", validade = 2026-08
+4. O **signal** [update_product_quantity](file:///c:/Users/Nattam/Documents/Projetos/bidding-management-system/apps/supply_chain/signals.py#L8-L16) roda automaticamente e **soma 200 ao estoque do item**
+
+#### Fluxo Prático — Saída de Mercadoria:
+
+1. Órgão público emitiu empenho para 50 unidades de molho
+2. O operador cria `OutboundOrder` com tipo `SALE`, associa o `Partner` (cliente/órgão)
+3. Antes de salvar o `OutboundOrderItem`, o **signal** [validate_stock_on_outbound](file:///c:/Users/Nattam/Documents/Projetos/bidding-management-system/apps/supply_chain/signals.py#L19-L27) verifica se há estoque suficiente — se não houver, **lança `ValidationError`**
+4. Se validado, outro signal subtrai 50 do estoque
+
+---
+
+### 3. Logística
+
+| Model | Função |
+|-------|--------|
+| `Carrier` | Transportadora (nome, CNPJ, telefone) |
+| `Route` | Rota de entrega (origem → destino, prazo estimado, distância) |
+| `Packaging` | Embalagem de transporte (dimensões em cm) |
+| `ItemVolume` | Liga Item ↔ Packaging com quantidade, peso bruto e peso líquido |
+
+**Na prática — cálculo de frete:** Uma rota "Fábrica SP → Órgão RJ" tem 430km e prazo de 2 dias. Ao criar uma ordem de saída, o operador seleciona a rota e informa o valor do frete. Os volumes (`ItemVolume`) permitem calcular o peso total e as dimensões para cotação de transporte.
+
+---
+
+## Resumo dos Endpoints
+
+| URL | Função | Auth |
+|-----|--------|------|
+| `/` | Dashboard geral (KPIs, alertas, timeline) | Session |
+| `/admin/` | Django Admin (Unfold) | Session |
+| `/supply/` | Dashboard de Supply Chain | Session |
+| `/supply/items/` | Lista de itens | Session |
+| `/supply/partners/` | Lista de parceiros | Session |
+| `/supply/orders/` | Movimentações (entradas/saídas, com tabs) | Session |
+| `/api/v1/authentication/token/` | JWT - Obter token | Público |
+| `/api/v1/authentication/token/refresh/` | JWT - Renovar token | Bearer |
+| `/api/v1/authentication/token/verify/` | JWT - Verificar token | Bearer |
+| `/health/` | Health-check | Público |
+
+---
+
+## Observações da Revisão
+
+> [!WARNING]
+> ### Problemas Identificados
+
+| # | Problema | Arquivo | Severidade |
+|---|---------|---------|-----------|
+| 1 | **Campo `quantity` duplicado** no model `Item` (linhas 246–251 e 303–308) — o Django usará apenas a última definição, silenciosamente | [models.py:L246-308](file:///c:/Users/Nattam/Documents/Projetos/bidding-management-system/apps/supply_chain/models.py#L246-L308) | 🔴 Alta |
+| 2 | **Signal `post_save` registrado com set** `sender={InboundOrderItem, OutboundOrderItem}` — isso **não funciona**. O Django espera um único model como sender | [signals.py:L8](file:///c:/Users/Nattam/Documents/Projetos/bidding-management-system/apps/supply_chain/signals.py#L8) | 🔴 Alta |
+| 3 | `signals.py` **nunca é importado** — não há `apps.py` com `ready()` para registrar os signals | [apps.py](file:///c:/Users/Nattam/Documents/Projetos/bidding-management-system/apps/supply_chain/apps.py) | 🔴 Alta |
+| 4 | `ItemModel` tem `default=1` nos FKs de `brand` e `category` — hardcoded para ID=1 que pode não existir | [models.py:L189-196](file:///c:/Users/Nattam/Documents/Projetos/bidding-management-system/apps/supply_chain/models.py#L189-L196) | 🟡 Média |
+| 5 | `AuditLog.search_fields` referencia campo `details` que não existe no model (deveria ser `changes`) | [admin.py:L40](file:///c:/Users/Nattam/Documents/Projetos/bidding-management-system/apps/infrastructure/admin.py#L40) | 🟡 Média |
+| 6 | `InboundOrder.received_date` usa `auto_now_add=True` — não permite edição manual da data de recebimento | [models.py:L428](file:///c:/Users/Nattam/Documents/Projetos/bidding-management-system/apps/supply_chain/models.py#L428) | 🟡 Média |
+| 7 | Sem **managers filtrados por tenant** — queries manuais podem vazar dados entre tenants | Todas as views | 🟡 Média |

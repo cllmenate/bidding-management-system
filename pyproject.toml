@@ -1,0 +1,136 @@
+[project]
+name = "bidding-management-system"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "celery>=5.6.2",
+    "crispy-tailwind>=1.0.3",
+    "django>=5.2.7,<6.0",
+    "django-celery-beat>=2.8.1",
+    "django-celery-results>=2.6.0",
+    "django-cors-headers>=4.9.0",
+    "django-redis>=6.0.0",
+    "django-tailwind[reload]>=4.4.2",
+    "django-unfold>=0.85.0",
+    "djangorestframework>=3.16.1",
+    "djangorestframework-simplejwt>=5.5.1",
+    "drf-spectacular[sidecar]>=0.29.0",
+    "gunicorn>=25.1.0",
+    "lxml>=6.0.2",
+    "openpyxl>=3.1.5",
+    "pandas>=3.0.0",
+    "psycopg2-binary>=2.9.11",
+    "python-dotenv>=1.2.1",
+    "redis>=7.2.0",
+    "sentry-sdk[django]>=2.53.0",
+    "uvicorn[standard]>=0.41.0",
+    "weasyprint>=68.1",
+]
+
+[dependency-groups]
+dev = [
+    "factory-boy>=3.3.3",
+    "mkdocs>=1.6.1",
+    "mkdocs-material>=9.7.1",
+    "pre-commit>=4.5.1",
+    "pymdown-extensions>=10.20.1",
+    "pytest>=9.0.2",
+    "pytest-cov>=7.0.0",
+    "pytest-django>=4.11.1",
+    "pytest-env>=1.2.0",
+    "ruff>=0.15.0",
+    "time-machine>=3.2.0",
+]
+
+# ========================================================
+# CONFIGURAÇÃO DO RUFF (Linter & Formatter)
+# ========================================================
+[tool.ruff]
+# Comprimento da linha (compatível com Black)
+line-length = 88
+# Versão alvo do Python
+target-version = "py313"
+
+[tool.ruff.lint]
+# Habilita regras:
+# E: pycodestyle errors
+# F: Pyflakes
+# I: isort (ordenação de imports)
+# B: flake8-bugbear (bugs comuns)
+# UP: pyupgrade (modernização de sintaxe)
+select = ["E", "F", "I", "B", "UP"]
+ignore = []
+
+# Configurações específicas para Django
+[tool.ruff.lint.isort]
+known-first-party = ["app", "config"] # Suas pastas locais
+
+# Ignorar regras específicas em arquivos de migração (são autogerados)
+[tool.ruff.lint.per-file-ignores]
+"**/migrations/*.py" = ["E501"] # Ignora linha muito longa em migrações
+
+# ========================================================
+# CONFIGURAÇÃO DO MYPY (Static Type Checker)
+# ========================================================
+[tool.mypy]
+python_version = ">=3.13"
+plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
+
+# Rigor na checagem
+check_untyped_defs = true
+disallow_untyped_calls = true
+disallow_untyped_decorators = true
+ignore_missing_imports = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+
+# Ignorar pastas de migrações e testes na checagem estrita
+exclude = [
+    "manage.py",
+    "**/migrations/",
+    "**/tests/"
+]
+
+[tool.django-stubs]
+django_settings_module = "core.settings"
+
+# ========================================================
+# CONFIGURAÇÃO DO PYTEST
+# ========================================================
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "core.settings"
+python_files = ["test_*.py", "*_tests.py", "tests.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+testpaths = ["tests"]
+
+# Coverage and Runtime options
+addopts = "--reuse-db --nomigrations --strict-markers --tb=short --cov=apps.authentication --cov=apps.infrastructure --cov=apps.supply_chain --cov-report=term-missing"
+
+# Environment variables for testing (Requires pytest-env)
+env = [
+    "POSTGRES_DB=",  # Force SQLite for tests
+    "POSTGRES_USER=",
+    "POSTGRES_PASSWORD=",
+    "POSTGRES_HOST=",
+    "POSTGRES_PORT=",
+]
+
+# Custom markers
+markers = [
+    "unit: Unit tests",
+    "integration: Integration tests",
+    "api: API endpoint tests",
+    "signals: Signal handler tests",
+    "slow: Tests that run slowly",
+]
+
+# Output
+console_output_style = "progress"
+filterwarnings = [
+    "ignore::DeprecationWarning",
+    "ignore::UserWarning",
+]
+

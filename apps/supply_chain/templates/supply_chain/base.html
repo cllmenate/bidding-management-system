@@ -1,0 +1,142 @@
+{% extends 'base.html' %}
+
+{% block title %}Módulo de Suprimentos | BMS{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-slate-50 flex relative overflow-hidden">
+    
+    <!-- Mobile backdrop -->
+    <div id="sc-sidebar-backdrop" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 hidden opacity-0 transition-opacity duration-300 md:hidden"></div>
+
+    <!-- Sidebar -->
+    <aside id="sc-sidebar" class="fixed inset-y-0 left-0 z-50 md:relative w-64 transform -translate-x-full md:translate-x-0 bg-slate-900 border-r border-indigo-900/50 flex flex-col transition-transform duration-300">
+        <div class="h-16 flex items-center justify-between px-6 border-b border-white/10 shrink-0">
+            <div class="flex items-center">
+                <div class="w-2 h-2 rounded-full bg-indigo-500 mr-3 shadow-[0_0_8px_rgba(99,102,241,0.8)]"></div>
+                <span class="text-white font-bold tracking-wider text-sm uppercase">SUPPLY CHAIN</span>
+            </div>
+            <!-- Close button overlay for mobile -->
+            <button id="closeScSidebarMobile" class="text-slate-400 hover:text-white md:hidden focus:outline-none p-1">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+        
+        <nav class="flex-1 py-6 px-3 space-y-2">
+            <a href="{% url 'supply_chain:dashboard' %}" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-300 hover:text-white hover:bg-white/5 transition-all group {% if request.resolver_match.url_name == 'dashboard' %}bg-indigo-600/20 text-indigo-400{% endif %}">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                <span class="font-medium">Dashboard</span>
+            </a>
+            <a href="{% url 'supply_chain:item_list' %}" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-300 hover:text-white hover:bg-white/5 transition-all group {% if request.resolver_match.url_name == 'item_list' %}bg-indigo-600/20 text-indigo-400{% endif %}">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                <span class="font-medium">Catálogo de Itens</span>
+            </a>
+            <a href="{% url 'supply_chain:partner_list' %}" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-300 hover:text-white hover:bg-white/5 transition-all group {% if request.resolver_match.url_name == 'partner_list' %}bg-indigo-600/20 text-indigo-400{% endif %}">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                <span class="font-medium">Parceiros</span>
+            </a>
+            <a href="{% url 'supply_chain:order_list' %}" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-300 hover:text-white hover:bg-white/5 transition-all group {% if request.resolver_match.url_name == 'order_list' %}bg-indigo-600/20 text-indigo-400{% endif %}">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+                <span class="font-medium">Movimentações</span>
+            </a>
+        </nav>
+        
+        <div class="p-4 mt-auto border-t border-white/10 flex flex-col gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-full bg-slate-700 border border-slate-600 flex items-center justify-center text-slate-300 font-bold">
+                    {{ request.user.first_name|default:request.user.username|slice:":1"|upper }}
+                </div>
+                <div class="flex-1 min-w-0 group relative overflow-hidden">
+                    <p class="text-sm font-medium text-white truncate">{{ request.user.get_full_name|default:request.user.username }}</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center justify-between border-t border-white/5 pt-3">
+                <a href="/" class="flex items-center gap-2 text-xs text-slate-400 hover:text-white transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+                    Painel Geral
+                </a>
+                <form method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="text-xs font-semibold text-rose-500 hover:text-rose-400 transition-colors">Sair</button>
+                </form>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content wrapper -->
+    <main class="flex-1 flex flex-col max-h-screen overflow-hidden">
+        <!-- Top bar -->
+        <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-4 md:px-6 shrink-0 shadow-sm relative z-10 w-full">
+            <div class="flex items-center gap-3">
+                <button id="toggleScSidebar" class="p-1.5 rounded-md text-slate-500 hover:bg-slate-100 hover:text-indigo-600 focus:outline-none transition-colors md:hidden">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h7"/></svg>
+                </button>
+                <h2 class="text-lg sm:text-xl font-semibold text-slate-800 truncate">
+                    {% block module_title %}Módulo de Suprimentos{% endblock %}
+                </h2>
+            </div>
+            <div class="flex items-center gap-2 sm:gap-4 shrink-0">
+                <button class="relative p-2 text-slate-400 hover:text-indigo-600 transition-colors">
+                    <span class="absolute top-1 right-1 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white"></span>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+                </button>
+                <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-500 shadow-lg border-2 border-white flex items-center justify-center text-white font-bold cursor-pointer hover:shadow-indigo-500/30 transition-all">
+                    {{ request.user.first_name|default:request.user.username|slice:":1"|upper }}
+                </div>
+            </div>
+        </header>
+
+        <!-- Scrollable Content -->
+        <div class="flex-1 overflow-auto p-6 md:p-8 bg-slate-50 relative">
+            <!-- decorative background -->
+            <div class="absolute top-0 right-0 w-96 h-96 bg-indigo-200/40 blur-[100px] rounded-full pointer-events-none"></div>
+            <div class="absolute bottom-0 left-0 w-96 h-96 bg-sky-200/40 blur-[80px] rounded-full pointer-events-none"></div>
+            
+            <div class="relative z-10 max-w-7xl mx-auto space-y-6">
+                {% block supply_content %}{% endblock %}
+            </div>
+        </div>
+    </main>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const toggleBtn = document.getElementById('toggleScSidebar');
+        const closeMobileBtn = document.getElementById('closeScSidebarMobile');
+        const sidebar = document.getElementById('sc-sidebar');
+        const backdrop = document.getElementById('sc-sidebar-backdrop');
+        
+        const openSidebar = () => {
+            sidebar.classList.remove('-translate-x-full');
+            sidebar.classList.add('translate-x-0');
+            backdrop.classList.remove('hidden');
+            setTimeout(() => backdrop.classList.remove('opacity-0'), 10);
+        };
+
+        const closeSidebar = () => {
+            if (window.innerWidth >= 768) return; // Only close if on mobile
+            sidebar.classList.remove('translate-x-0');
+            sidebar.classList.add('-translate-x-full');
+            backdrop.classList.add('opacity-0');
+            setTimeout(() => backdrop.classList.add('hidden'), 300);
+        };
+
+        if(toggleBtn) toggleBtn.addEventListener('click', openSidebar);
+        if(closeMobileBtn) closeMobileBtn.addEventListener('click', closeSidebar);
+        if(backdrop) backdrop.addEventListener('click', closeSidebar);
+
+        window.addEventListener('resize', () => {
+            if (window.innerWidth >= 768) {
+                sidebar.classList.remove('-translate-x-full');
+                sidebar.classList.add('translate-x-0');
+                backdrop.classList.add('hidden', 'opacity-0');
+            } else {
+                if (!backdrop.classList.contains('hidden') === false) {
+                    sidebar.classList.add('-translate-x-full');
+                    sidebar.classList.remove('translate-x-0');
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}
